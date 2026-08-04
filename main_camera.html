@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+    <title>TimeStamp App</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-primary-fixed-variant": "#004494",
+                        "surface-container": "#1f1f1f",
+                        "on-secondary-fixed": "#1c1b1b",
+                        "primary": "#adc6ff",
+                        "surface": "#131313",
+                        "on-secondary-container": "#bab8b7",
+                        "surface-container-low": "#1b1b1b",
+                        "secondary-container": "#4a4949",
+                        "inverse-surface": "#e2e2e2",
+                        "primary-container": "#4d8efe",
+                        "tertiary": "#ffb780",
+                        "tertiary-fixed-dim": "#ffb780",
+                        "on-tertiary-fixed-variant": "#6f3800",
+                        "on-primary-container": "#00285c",
+                        "secondary-fixed": "#e5e2e1",
+                        "surface-tint": "#adc6ff",
+                        "tertiary-container": "#db760f",
+                        "on-background": "#e2e2e2",
+                        "outline": "#8c909f",
+                        "surface-variant": "#353535",
+                        "primary-fixed": "#d8e2ff",
+                        "on-surface-variant": "#c2c6d5",
+                        "inverse-primary": "#005ac1",
+                        "background": "#131313",
+                        "on-error": "#690005",
+                        "on-secondary": "#313030",
+                        "on-tertiary": "#4e2600",
+                        "on-primary-fixed": "#001a41",
+                        "error-container": "#93000a",
+                        "surface-container-lowest": "#0e0e0e",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-dim": "#131313",
+                        "tertiary-fixed": "#ffdcc4",
+                        "secondary-fixed-dim": "#c8c6c5",
+                        "on-secondary-fixed-variant": "#474646",
+                        "inverse-on-surface": "#303030",
+                        "surface-bright": "#393939",
+                        "on-surface": "#e2e2e2",
+                        "on-primary": "#002e69",
+                        "on-tertiary-fixed": "#2f1400",
+                        "on-tertiary-container": "#442000",
+                        "secondary": "#c8c6c5",
+                        "surface-container-highest": "#353535",
+                        "error": "#ffb4ab",
+                        "outline-variant": "#424753",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed-dim": "#adc6ff"
+                    },
+                    spacing: {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "24px",
+                        "gutter": "12px",
+                        "base": "4px",
+                        "touch-target": "48px",
+                        "safe-bottom": "env(safe-area-inset-bottom)"
+                    },
+                    fontFamily: {
+                        "label-caps": ["Inter"],
+                        "title-lg": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-md-mobile": ["Inter"]
+                    },
+                    fontSize: {
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "display-lg": ["44px", { "lineHeight": "52px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-md-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #e2e2e2;
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+            min-height: max(884px, 100dvh);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-chip {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .photo-card {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background-color: #121212;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+        }
+        @keyframes flashAnimation {
+            0% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+        .shutter-flash {
+            animation: flashAnimation 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-full overflow-hidden antialiased select-none font-sans">
+
+<!-- Flash Overlay -->
+<div id="flash-overlay" class="pointer-events-none fixed inset-0 bg-white z-[100] opacity-0"></div>
+
+<!-- Hidden Canvas and Mobile File Input -->
+<canvas id="capture-canvas" class="hidden"></canvas>
+<input type="file" id="camera-file-input" accept="image/*" capture="environment" class="hidden" />
+
+<!-- ================= CAMERA VIEW VIEWPORT ================= -->
+<div id="view-camera" class="flex flex-col h-full w-full">
+    <!-- Camera Header -->
+    <header class="flex items-center justify-between px-margin-mobile h-touch-target fixed top-0 w-full z-40 bg-background/80 backdrop-blur-xl border-b border-white/10">
+        <button id="btn-hdr" class="flex items-center justify-center w-touch-target h-touch-target hover:bg-white/10 rounded-full active:scale-95 transition-transform text-on-surface-variant">
+            <span class="material-symbols-outlined" id="icon-hdr">hdr_off</span>
+        </button>
+        <h1 class="font-title-lg text-title-lg text-primary font-bold tracking-tighter">TimeStamp</h1>
+        <button id="btn-settings" class="flex items-center justify-center w-touch-target h-touch-target hover:bg-white/10 rounded-full active:scale-95 transition-transform text-on-surface-variant">
+            <span class="material-symbols-outlined">settings</span>
+        </button>
+    </header>
+
+    <!-- Camera Main Stage -->
+    <main class="flex-grow relative mt-[48px] mb-[100px] w-full h-full overflow-hidden bg-black flex items-center justify-center">
+        <video id="webcam-feed" autoplay playsinline muted class="w-full h-full object-cover transition-opacity duration-300 opacity-0"></video>
+
+        <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-surface-container">
+            <span class="material-symbols-outlined text-6xl text-primary mb-3">photo_camera</span>
+            <p class="text-on-surface font-title-lg mb-2">Camera Access Required</p>
+            <p class="text-on-surface-variant text-body-sm max-w-xs mb-4">Enable camera permissions to capture live photos with customized timestamps.</p>
+            <button id="btn-start-camera" class="bg-primary text-on-primary font-bold px-5 py-2.5 rounded-full shadow-lg active:scale-95 transition-transform">
+                Start Camera
+            </button>
+        </div>
+
+        <div class="absolute top-4 right-4 flex flex-col gap-2 z-10 pointer-events-none">
+            <div id="chip-hdr" class="glass-chip rounded-full px-3 py-1 flex items-center gap-1 opacity-50 transition-opacity">
+                <span class="font-label-caps text-label-caps text-white">HDR</span>
+            </div>
+            <div id="chip-res" class="glass-chip rounded-full px-3 py-1 flex items-center gap-1">
+                <span id="label-res" class="font-label-caps text-label-caps text-white">FHD</span>
+            </div>
+        </div>
+
+        <div id="timestamp-container" class="absolute bottom-4 left-4 z-10">
+            <div class="bg-surface-container-high/80 backdrop-blur-md border border-white/10 rounded-lg px-4 py-2 flex items-center gap-2 shadow-lg">
+                <span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">schedule</span>
+                <span id="live-timestamp-text" class="font-body-sm text-body-sm text-on-surface whitespace-nowrap tracking-wide">Loading timestamp...</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Camera Controls Footer -->
+    <footer class="fixed bottom-0 w-full z-40 h-[100px] pb-safe bg-surface-container-low/90 backdrop-blur-xl border-t border-white/5 flex items-center justify-around px-margin-mobile">
+        <div id="btn-gallery-thumb" class="flex flex-col items-center justify-center text-on-surface-variant w-14 h-14 hover:bg-white/5 rounded-full cursor-pointer active:scale-90 transition-all duration-200">
+            <div class="w-10 h-10 rounded-md border border-white/20 overflow-hidden relative bg-neutral-800 flex items-center justify-center">
+                <img id="gallery-thumb" class="object-cover w-full h-full hidden" alt="Last capture"/>
+                <span id="gallery-thumb-icon" class="material-symbols-outlined text-sm text-on-surface-variant">photo_library</span>
+            </div>
+        </div>
+
+        <button id="btn-shutter" aria-label="Take Photo" class="relative flex items-center justify-center w-[72px] h-[72px] cursor-pointer group active:scale-95 transition-transform outline-none">
+            <div class="absolute inset-0 rounded-full border-2 border-white/80 group-active:border-white transition-colors"></div>
+            <div class="w-[56px] h-[56px] rounded-full bg-primary group-hover:bg-primary-fixed transition-colors"></div>
+        </button>
+
+        <button id="btn-flip" aria-label="Flip Camera" class="flex flex-col items-center justify-center text-on-surface-variant w-14 h-14 hover:bg-white/5 rounded-full cursor-pointer active:scale-90 transition-all duration-200">
+            <span class="material-symbols-outlined text-[28px]">flip_camera_ios</span>
+        </button>
+    </footer>
+</div>
+
+<!-- ================= GALLERY VIEWPORT ================= -->
+<div id="view-gallery" class="flex flex-col h-full w-full hidden">
+    <!-- Gallery Top Bar -->
+    <header class="fixed top-0 w-full z-40 bg-black/80 backdrop-blur-xl border-b border-white/10 flex items-center justify-between px-margin-mobile h-touch-target">
+        <button id="btn-back-to-cam" aria-label="Go to camera" class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-white/10 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+        </button>
+        <h1 class="font-headline-md-mobile text-headline-md-mobile text-primary tracking-tight">Gallery</h1>
+        <button id="btn-add-file" title="Upload or Capture Photo" class="w-10 h-10 flex items-center justify-center text-on-surface-variant hover:text-primary active:scale-95">
+            <span class="material-symbols-outlined text-[24px]">add_a_photo</span>
+        </button>
+    </header>
+
+    <!-- Gallery Canvas -->
+    <main class="flex-1 pt-[72px] px-margin-mobile pb-32 overflow-y-auto">
+        <div class="flex items-center justify-between mb-6 mt-4">
+            <p class="font-title-lg text-title-lg text-on-surface">Recent Captures</p>
+            <p id="photo-count" class="text-sm text-on-surface-variant">0 Photos</p>
+        </div>
+
+        <div id="gallery-grid" class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <!-- Dynamically Populated -->
+        </div>
+
+        <div id="gallery-empty-state" class="hidden flex-col items-center justify-center text-center py-20 text-on-surface-variant">
+            <span class="material-symbols-outlined text-6xl mb-2">no_photography</span>
+            <p class="text-body-lg font-medium">No photos found</p>
+            <p class="text-body-sm opacity-70">Capture photos in camera mode to build your gallery.</p>
+        </div>
+    </main>
+
+    <!-- Gallery Navigation Bar -->
+    <nav class="fixed bottom-0 w-full z-40 rounded-t-xl bg-black/80 backdrop-blur-xl border-t border-white/10 flex justify-around items-center h-20 pb-safe px-margin-mobile">
+        <button id="nav-camera" title="Open Camera" class="flex flex-col items-center justify-center text-on-surface-variant w-12 h-12 hover:text-primary active:scale-90 transition-all">
+            <span class="material-symbols-outlined">photo_camera</span>
+        </button>
+        <button id="nav-gallery" title="Gallery Grid" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full w-12 h-12 active:scale-90 transition-all">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">grid_view</span>
+        </button>
+        <button id="nav-clear-all" title="Reset/Clear" class="flex flex-col items-center justify-center text-on-surface-variant w-12 h-12 hover:text-error active:scale-90 transition-all">
+            <span class="material-symbols-outlined">restart_alt</span>
+        </button>
+    </nav>
+</div>
+
+<!-- Lightbox Modal -->
+<div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md hidden flex flex-col justify-between p-4">
+    <div class="flex justify-between items-center text-white pt-2">
+        <span id="lightbox-timestamp" class="text-xs font-mono bg-white/10 px-3 py-1 rounded-full">--</span>
+        <button id="lightbox-close" class="p-2 hover:bg-white/10 rounded-full">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+    </div>
+    <div class="flex-1 flex items-center justify-center overflow-hidden my-4 relative">
+        <img id="lightbox-img" src="" alt="Full view" class="max-h-full max-w-full object-contain rounded-xl shadow-2xl" />
+    </div>
+    <div class="flex justify-around items-center pb-6">
+        <button id="lightbox-delete" class="flex items-center gap-2 bg-error-container text-on-error-container px-4 py-2.5 rounded-full text-sm font-semibold active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-sm">delete</span> Delete
+        </button>
+        <button id="lightbox-download" class="flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-full text-sm font-semibold active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-sm">download</span> Save
+        </button>
+    </div>
+</div>
+
+<!-- Settings Drawer -->
+<div id="modal-settings" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden justify-end flex-col">
+    <div class="bg-surface-container-high rounded-t-3xl border-t border-white/10 p-6 flex flex-col gap-5 max-h-[80vh] overflow-y-auto">
+        <div class="flex justify-between items-center border-b border-white/10 pb-3">
+            <h2 class="font-title-lg text-on-surface font-bold">Camera Settings</h2>
+            <button id="btn-close-settings" class="p-1 rounded-full text-on-surface-variant hover:bg-white/10">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div class="flex justify-between items-center">
+            <span class="text-body-lg text-on-surface">Resolution</span>
+            <select id="select-resolution" class="bg-surface-variant text-on-surface text-sm rounded-lg px-3 py-1.5 border border-white/10 outline-none">
+                <option value="fhd">Full HD (1080p)</option>
+                <option value="hd">HD (720p)</option>
+            </select>
+        </div>
+
+        <div class="flex justify-between items-center">
+            <span class="text-body-lg text-on-surface">Timestamp Position</span>
+            <select id="select-position" class="bg-surface-variant text-on-surface text-sm rounded-lg px-3 py-1.5 border border-white/10 outline-none">
+                <option value="bottom-left">Bottom Left</option>
+                <option value="bottom-right">Bottom Right</option>
+                <option value="top-left">Top Left</option>
+            </select>
+        </div>
+
+        <div class="flex justify-between items-center">
+            <span class="text-body-lg text-on-surface">Shutter Sound</span>
+            <input type="checkbox" id="check-sound" checked class="w-5 h-5 rounded accent-primary bg-surface-variant border-white/20"/>
+        </div>
+    </div>
+</div>
+
+<script>
+    // State Management
+    const state = {
+        facingMode: 'environment',
+        hdrEnabled: false,
+        resolution: 'fhd',
+        position: 'bottom-left',
+        soundEnabled: true,
+        stream: null,
+        captures: JSON.parse(localStorage.getItem('timestamp_captures') || '[]'),
+        activeCaptureIndex: -1
+    };
+
+    // DOM Elements - Navigation Views
+    const viewCamera = document.getElementById('view-camera');
+    const viewGallery = document.getElementById('view-gallery');
+
+    // DOM Elements - Camera
+    const video = document.getElementById('webcam-feed');
+    const placeholder = document.getElementById('camera-placeholder');
+    const timestampText = document.getElementById('live-timestamp-text');
+    const canvas = document.getElementById('capture-canvas');
+    const flashOverlay = document.getElementById('flash-overlay');
+    const galleryThumb = document.getElementById('gallery-thumb');
+    const galleryThumbIcon = document.getElementById('gallery-thumb-icon');
+    const chipHdr = document.getElementById('chip-hdr');
+    const iconHdr = document.getElementById('icon-hdr');
+    const timestampContainer = document.getElementById('timestamp-container');
+
+    // DOM Elements - Gallery & Modals
+    const galleryGrid = document.getElementById('gallery-grid');
+    const galleryEmptyState = document.getElementById('gallery-empty-state');
+    const photoCount = document.getElementById('photo-count');
+    const lightboxModal = document.getElementById('lightbox-modal');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxTimestamp = document.getElementById('lightbox-timestamp');
+    const modalSettings = document.getElementById('modal-settings');
+    const cameraFileInput = document.getElementById('camera-file-input');
+
+    // Date/Time Formatter
+    function getFormattedTimestamp(date = new Date()) {
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        const dayName = days[date.getDay()];
+        const dayNum = String(date.getDate()).padStart(2, '0');
+        const monthName = months[date.getMonth()];
+        const year = date.getFullYear();
+
+        let hours = date.getHours();
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        
+        hours = hours % 12;
+        hours = hours ? hours : 12; 
+        const strHours = String(hours).padStart(2, '0');
+
+        return `${dayName}, ${dayNum} ${monthName} ${year}, ${strHours}:${minutes}:${seconds} ${ampm}`;
+    }
+
+    function updateLiveClock() {
+        timestampText.textContent = getFormattedTimestamp();
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    // View Navigation Router
+    function switchToView(targetView) {
+        if (targetView === 'camera') {
+            viewGallery.classList.add('hidden');
+            viewCamera.classList.remove('hidden');
+            initCamera();
+        } else {
+            viewCamera.classList.add('hidden');
+            viewGallery.classList.remove('hidden');
+            if (state.stream) {
+                state.stream.getTracks().forEach(track => track.stop());
+            }
+            renderGallery();
+        }
+    }
+
+    // Camera Hardware Controller
+    async function initCamera() {
+        if (state.stream) {
+            state.stream.getTracks().forEach(track => track.stop());
+        }
+
+        const resConstraints = state.resolution === 'fhd' 
+            ? { width: { ideal: 1920 }, height: { ideal: 1080 } }
+            : { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+        try {
+            state.stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: state.facingMode },
+                    ...resConstraints
+                },
+                audio: false
+            });
+
+            video.srcObject = state.stream;
+            video.onloadedmetadata = () => {
+                video.play();
+                video.classList.remove('opacity-0');
+                placeholder.classList.add('hidden');
+            };
+        } catch (err) {
+            console.warn("WebRTC Direct Camera Stream unavailable:", err);
+            placeholder.classList.remove('hidden');
+            video.classList.add('opacity-0');
+        }
+    }
+
+    // Audio Synthesizer Effect
+    function playShutterSound() {
+        if (!state.soundEnabled) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
+
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start();
+            osc.stop(ctx.currentTime + 0.08);
+        } catch (e) {
+            // Audio context disabled
+        }
+    }
+
+    // Image Synthesis & Watermarking Engine
+    function processAndSaveImage(sourceImgElement, customTimestampStr = null) {
+        const timeStr = customTimestampStr || getFormattedTimestamp();
+        const width = sourceImgElement.videoWidth || sourceImgElement.naturalWidth || 1280;
+        const height = sourceImgElement.videoHeight || sourceImgElement.naturalHeight || 720;
+        
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+
+        if (state.facingMode === 'user' && sourceImgElement === video) {
+            ctx.translate(width, 0);
+            ctx.scale(-1, 1);
+        }
+
+        ctx.drawImage(sourceImgElement, 0, 0, width, height);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+        // Stamp Parameters
+        const fontSize = Math.max(16, Math.floor(width * 0.025));
+        ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+        ctx.textBaseline = 'top';
+        
+        const paddingX = fontSize * 0.8;
+        const paddingY = fontSize * 0.5;
+        const textMetrics = ctx.measureText(timeStr);
+        const badgeWidth = textMetrics.width + (paddingX * 2) + fontSize;
+        const badgeHeight = fontSize + (paddingY * 2);
+
+        let x = width * 0.04;
+        let y = height - badgeHeight - (height * 0.04);
+
+        if (state.position === 'bottom-right') {
+            x = width - badgeWidth - (width * 0.04);
+        } else if (state.position === 'top-left') {
+            y = height * 0.04;
+        }
+
+        // Render Watermark Chip
+        ctx.fillStyle = 'rgba(19, 19, 19, 0.75)';
+        ctx.beginPath();
+        if (ctx.roundRect) {
+            ctx.roundRect(x, y, badgeWidth, badgeHeight, badgeHeight / 3);
+        } else {
+            ctx.rect(x, y, badgeWidth, badgeHeight);
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#adc6ff';
+        ctx.fillText('●', x + paddingX, y + paddingY);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(timeStr, x + paddingX + fontSize, y + paddingY);
+
+        // Persist Capture
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        state.captures.unshift({
+            id: Date.now(),
+            url: dataUrl,
+            timestamp: timeStr
+        });
+
+        localStorage.setItem('timestamp_captures', JSON.stringify(state.captures));
+        updateGalleryThumb();
+    }
+
+    function capturePhoto() {
+        if (!state.stream || video.paused) {
+            cameraFileInput.click();
+            return;
+        }
+
+        flashOverlay.classList.remove('shutter-flash');
+        void flashOverlay.offsetWidth;
+        flashOverlay.classList.add('shutter-flash');
+        playShutterSound();
+
+        processAndSaveImage(video);
+    }
+
+    // Gallery Thumb Updater
+    function updateGalleryThumb() {
+        if (state.captures.length > 0) {
+            galleryThumb.src = state.captures[0].url;
+            galleryThumb.classList.remove('hidden');
+            galleryThumbIcon.classList.add('hidden');
+        } else {
+            galleryThumb.classList.add('hidden');
+            galleryThumbIcon.classList.remove('hidden');
+        }
+    }
+
+    // Dynamic Gallery Grid Renderer
+    function renderGallery() {
+        galleryGrid.innerHTML = '';
+        photoCount.textContent = `${state.captures.length} Photo${state.captures.length === 1 ? '' : 's'}`;
+
+        if (state.captures.length === 0) {
+            galleryEmptyState.classList.remove('hidden');
+            galleryEmptyState.classList.add('flex');
+            return;
+        }
+
+        galleryEmptyState.classList.add('hidden');
+        galleryEmptyState.classList.remove('flex');
+
+        state.captures.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'photo-card aspect-square group cursor-pointer';
+            card.innerHTML = `
+                <img src="${item.url}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" alt="Timestamp photo" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                    <p class="text-[11px] font-mono text-primary font-medium truncate">${item.timestamp}</p>
+                </div>
+            `;
+            card.addEventListener('click', () => openLightbox(index));
+            galleryGrid.appendChild(card);
+        });
+    }
+
+    // Lightbox Handlers
+    function openLightbox(index) {
+        state.activeCaptureIndex = index;
+        const capture = state.captures[index];
+        lightboxImg.src = capture.url;
+        lightboxTimestamp.textContent = capture.timestamp;
+        lightboxModal.classList.remove('hidden');
+        lightboxModal.classList.add('flex');
+    }
+
+    function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+        lightboxModal.classList.remove('flex');
+    }
+
+    // Global Event Handlers
+    document.getElementById('btn-start-camera').addEventListener('click', initCamera);
+    document.getElementById('btn-shutter').addEventListener('click', capturePhoto);
+
+    document.getElementById('btn-flip').addEventListener('click', () => {
+        state.facingMode = (state.facingMode === 'environment') ? 'user' : 'environment';
+        initCamera();
+    });
+
+    document.getElementById('btn-hdr').addEventListener('click', () => {
+        state.hdrEnabled = !state.hdrEnabled;
+        chipHdr.style.opacity = state.hdrEnabled ? '1' : '0.5';
+        iconHdr.textContent = state.hdrEnabled ? 'hdr_on' : 'hdr_off';
+    });
+
+    // Navigation Triggers
+    document.getElementById('btn-gallery-thumb').addEventListener('click', () => switchToView('gallery'));
+    document.getElementById('btn-back-to-cam').addEventListener('click', () => switchToView('camera'));
+    document.getElementById('nav-camera').addEventListener('click', () => switchToView('camera'));
+    document.getElementById('nav-gallery').addEventListener('click', () => switchToView('gallery'));
+
+    // File Upload / Native Camera Input Trigger
+    document.getElementById('btn-add-file').addEventListener('click', () => cameraFileInput.click());
+    cameraFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const img = new Image();
+            img.onload = () => {
+                processAndSaveImage(img);
+                if (!viewGallery.classList.contains('hidden')) {
+                    renderGallery();
+                }
+            };
+            img.src = URL.createObjectURL(file);
+        }
+    });
+
+    // Reset / Clear Gallery Action
+    document.getElementById('nav-clear-all').addEventListener('click', () => {
+        if (confirm('Clear all captures from your gallery?')) {
+            state.captures = [];
+            localStorage.removeItem('timestamp_captures');
+            updateGalleryThumb();
+            renderGallery();
+        }
+    });
+
+    // Lightbox Modal Actions
+    document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+    
+    document.getElementById('lightbox-delete').addEventListener('click', () => {
+        if (state.activeCaptureIndex >= 0) {
+            state.captures.splice(state.activeCaptureIndex, 1);
+            localStorage.setItem('timestamp_captures', JSON.stringify(state.captures));
+            updateGalleryThumb();
+            closeLightbox();
+            renderGallery();
+        }
+    });
+
+    document.getElementById('lightbox-download').addEventListener('click', () => {
+        if (state.activeCaptureIndex >= 0) {
+            const item = state.captures[state.activeCaptureIndex];
+            const a = document.createElement('a');
+            a.href = item.url;
+            a.download = `TimeStamp_${item.id}.jpg`;
+            a.click();
+        }
+    });
+
+    // Settings Modal Handlers
+    document.getElementById('btn-settings').addEventListener('click', () => {
+        modalSettings.classList.remove('hidden');
+        modalSettings.classList.add('flex');
+    });
+
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+        modalSettings.classList.add('hidden');
+        modalSettings.classList.remove('flex');
+    });
+
+    // Settings Select Inputs
+    document.getElementById('select-resolution').addEventListener('change', (e) => {
+        state.resolution = e.target.value;
+        document.getElementById('label-res').textContent = state.resolution.toUpperCase();
+        initCamera();
+    });
+
+    document.getElementById('select-position').addEventListener('change', (e) => {
+        state.position = e.target.value;
+    });
+
+    document.getElementById('check-sound').addEventListener('change', (e) => {
+        state.soundEnabled = e.target.checked;
+    });
+
+    // Initialize App
+    updateGalleryThumb();
+    initCamera();
+</script>
+</body>
+</html>
